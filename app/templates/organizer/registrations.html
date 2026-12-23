@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Участники: {{ event.title }} — TakeMyTicket{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'organizer_dashboard' %}">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10 3.5L5.5 8L10 12.5"/>
+  </svg>
+  <span>Назад в кабинет</span>
+</a>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ event.title }}</h1>
+    <div class="inline-meta">
+      <span>Места: {{ event.registered_count }} / {{ event.capacity }}</span>
+      <span>Дата: {{ event.starts_at|date:"d.m.Y H:i" }}</span>
+    </div>
+  </div>
+  <div class="actions-row">
+    <a class="btn btn-secondary" href="{% url 'organizer_export_csv' event.id %}">Скачать CSV</a>
+    <a class="btn btn-primary" href="{% url 'organizer_checkin' %}">Check-in</a>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">Выдано (ожидаются)</div>
+    <div class="stat-value">{{ stats.issued }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Прошли Check-in</div>
+    <div class="stat-value">{{ stats.checked_in }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Отменено</div>
+    <div class="stat-value">{{ stats.cancelled }}</div>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <input type="search" name="q" value="{{ query }}" placeholder="ФИО, email или код билета">
+  <select name="status" aria-label="Статус билета">
+    <option value="">Все статусы</option>
+    <option value="ISSUED" {% if status_filter == 'ISSUED' %}selected{% endif %}>Действителен</option>
+    <option value="CHECKED_IN" {% if status_filter == 'CHECKED_IN' %}selected{% endif %}>Использован</option>
+    <option value="CANCELLED" {% if status_filter == 'CANCELLED' %}selected{% endif %}>Отменён</option>
+  </select>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">Фильтр</button>
+    {% if query or status_filter %}
+      <a class="btn btn-secondary" href="{% url 'organizer_registrations' event.id %}">Сбросить</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if registrations %}
+  <div class="table-wrap">
+    <table class="responsive-table">
+      <thead>
+        <tr>
+          <th>Код билета</th>
+          <th>Участник</th>
+          <th>Статус</th>
+          <th>Создан</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in registrations %}
+          <tr>
+            <td data-label="Код билета">
+              <span class="code-pill code-pill--sm">{{ r.ticket_code }}</span>
+            </td>
+            <td class="cell-primary">
+              <strong>{{ r.full_name }}</strong>
+              <span class="table-sub">{{ r.email }}</span>
+              {% if r.comment %}
+                <span class="table-sub">{{ r.comment }}</span>
+              {% endif %}
+            </td>
+            <td data-label="Статус">
+              {% if r.status == 'ISSUED' %}
+                <span class="badge badge-success">{{ r.status_label }}</span>
+              {% elif r.status == 'CHECKED_IN' %}
+                <span class="badge">{{ r.status_label }} ({{ r.checked_in_at|date:"H:i" }})</span>
+              {% else %}
+                <span class="badge badge-danger">{{ r.status_label }}</span>
+              {% endif %}
+            </td>
+            <td data-label="Создан">{{ r.created_at|date:"d.m.Y H:i" }}</td>
+            <td class="cell-actions">
+              <div class="actions-row">
+                <a class="btn btn-secondary btn-sm" href="{% url 'ticket_detail' r.public_token %}" target="_blank" rel="noopener">Билет</a>
+                <form method="post" action="{% url 'organizer_registration_delete' r.id %}" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="event_id" value="{{ event.id }}">
+                  <button class="btn btn-danger btn-sm" type="submit" data-confirm="Удалить регистрацию {{ r.ticket_code }}?">Удалить</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="card-body card-empty">
+      <p>Регистраций по выбранным условиям не найдено.</p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

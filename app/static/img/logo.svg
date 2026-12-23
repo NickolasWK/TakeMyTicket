@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 64 64"
+   fill="none"
+   version="1.1"
+   id="svg6"
+   sodipodi:docname="logo.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs6" />
+  <sodipodi:namedview
+     id="namedview6"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="12.203125"
+     inkscape:cx="31.959027"
+     inkscape:cy="32"
+     inkscape:window-width="1920"
+     inkscape:window-height="1001"
+     inkscape:window-x="-9"
+     inkscape:window-y="-9"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg6" />
+  <rect
+     width="64"
+     height="64"
+     rx="10.263764"
+     fill="#3b5bfd"
+     id="rect1"
+     x="0"
+     y="0" />
+  <path
+     d="m 8.023901,20.01195 a 5.9940248,5.9940248 0 0 1 5.994024,-5.994025 h 35.96415 a 5.9940248,5.9940248 0 0 1 5.994024,5.994025 v 5.994025 a 5.994025,5.994025 0 0 0 0,11.98805 v 5.994025 a 5.9940248,5.9940248 0 0 1 -5.994024,5.994025 H 14.017925 A 5.9940248,5.9940248 0 0 1 8.023901,43.98805 v -5.994025 a 5.994025,5.994025 0 0 0 0,-11.98805 z"
+     fill="#ffffff"
+     id="path1"
+     style="stroke-width:1.49851" />
+  <rect
+     x="19.00128"
+     y="20.62612"
+     width="9.7490396"
+     height="9.7490396"
+     rx="1.6248399"
+     fill="#3b5bfd"
+     id="rect2"
+     style="stroke-width:1.62484" />
+  <rect
+     x="35.24968"
+     y="20.62612"
+     width="9.7490396"
+     height="9.7490396"
+     rx="1.6248399"
+     fill="#3b5bfd"
+     id="rect3"
+     style="stroke-width:1.62484" />
+  <rect
+     x="19.00128"
+     y="33.62484"
+     width="9.7490396"
+     height="9.7490396"
+     rx="1.6248399"
+     fill="#3b5bfd"
+     id="rect4"
+     style="stroke-width:1.62484" />
+  <rect
+     x="35.24968"
+     y="33.62484"
+     width="4.8745198"
+     height="4.8745198"
+     fill="#3b5bfd"
+     id="rect5"
+     style="stroke-width:1.62484" />
+  <rect
+     x="40.124199"
+     y="38.499359"
+     width="4.8745198"
+     height="4.8745198"
+     fill="#3b5bfd"
+     id="rect6"
+     style="stroke-width:1.62484" />
+</svg>

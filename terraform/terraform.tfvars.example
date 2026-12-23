@@ -1,0 +1,25 @@
+# Copy this file to terraform.tfvars (ignored by Git!) and fill in your values.
+# Export credentials in shell before running Terraform:
+#   export YC_TOKEN=$(yc iam create-token)   (PowerShell: $env:YC_TOKEN = yc iam create-token)
+
+cloud_id  = "b1gxxxxxxxxxxxxxxxxx"
+folder_id = "b1gyyyyyyyyyyyyyyyyy"
+zone      = "ru-central1-a"
+env       = "prod"
+
+# Restrict SSH (TCP 22) strictly to your public IP! Check it at https://ifconfig.me
+admin_cidr          = "203.0.113.10/32"
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+
+# Recommended grant-friendly defaults:
+# - Private subnet + NAT Gateway + tiny bastion (20% core_fraction)
+# - 1 availability zone (enable_ha = false)
+# - Serverless YDB + optional HTTP Cloud Function
+use_private_backend_subnet = true
+enable_bastion             = true
+enable_ha                  = false
+enable_qr_function         = true
+
+# Optional: set custom globally unique suffix for S3 bucket names
+bucket_suffix = ""
+domain_name   = ""

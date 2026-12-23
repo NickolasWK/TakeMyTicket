@@ -1,0 +1,44 @@
+services:
+  ydb:
+    image: cr.yandex/yc/yandex-docker-local-ydb:latest
+    container_name: takemyticket-ydb
+    hostname: localhost
+    ports:
+      - "2135:2135"
+      - "2136:2136"
+      - "8765:8765"
+    environment:
+      GRPC_TLS_PORT: 2135
+      GRPC_PORT: 2136
+      MON_PORT: 8765
+      YDB_USE_IN_MEMORY_PDISKS: "true"
+
+  minio:
+    image: minio/minio:latest
+    container_name: takemyticket-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 3;
+      mc alias set local http://minio:9000 minioadmin minioadmin;
+      mc mb -p local/takemyticket-public-local || true;
+      mc mb -p local/takemyticket-private-local || true;
+      mc anonymous set download local/takemyticket-public-local;
+      exit 0;
+      "
+
+volumes:
+  minio_data:

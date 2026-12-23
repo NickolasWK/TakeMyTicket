@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} — TakeMyTicket{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'event_list' %}">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10 3.5L5.5 8L10 12.5"/>
+  </svg>
+  <span>Ко всем мероприятиям</span>
+</a>
+
+<div class="two-col">
+  <article class="card">
+    {% if event.cover_url %}
+      <img class="event-cover event-cover--detail" src="{{ event.cover_url }}" alt="{{ event.title }}">
+    {% endif %}
+    <div class="card-body">
+      <div class="actions-row">
+        <span class="badge">{{ event.category_label }}</span>
+        {% if event.status != 'PUBLISHED' %}
+          <span class="badge badge-warning">{{ event.status_label }}</span>
+        {% endif %}
+        {% if event.seats_left > 0 %}
+          <span class="badge badge-success">Свободно {{ event.seats_left }} из {{ event.capacity }}</span>
+        {% else %}
+          <span class="badge badge-danger">Регистрация закрыта (мест нет)</span>
+        {% endif %}
+      </div>
+      <h1 class="page-title">{{ event.title }}</h1>
+      <div class="meta-list meta-list--lg">
+        <span><strong>Дата и время:</strong> {{ event.starts_at|date:"d.m.Y H:i" }}</span>
+        <span><strong>Площадка:</strong> {{ event.venue }}</span>
+      </div>
+      <hr class="divider">
+      <div class="event-description">{{ event.description }}</div>
+    </div>
+  </article>
+
+  <aside class="card">
+    <div class="card-body">
+      <h2 class="section-title">Регистрация участника</h2>
+      {% if event.status != 'PUBLISHED' %}
+        <div class="alert alert-warning">Мероприятие ещё не опубликовано.</div>
+      {% elif event.seats_left == 0 %}
+        <div class="alert alert-error">К сожалению, все места уже заняты.</div>
+      {% else %}
+        <p class="help-text help-text-top">
+          Сразу после отправки формы вы получите уникальный QR-билет.
+        </p>
+        <form method="post" action="{% url 'ticket_register' event.slug %}">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="form-group">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}
+                <div class="error-text">{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+          <button class="btn btn-primary btn-block" type="submit">Получить QR-билет</button>
+        </form>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

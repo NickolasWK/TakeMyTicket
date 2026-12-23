@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Check-in участников — TakeMyTicket{% endblock %}
+{% block container_class %}container-checkin{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'organizer_dashboard' %}">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10 3.5L5.5 8L10 12.5"/>
+  </svg>
+  <span>Назад в кабинет</span>
+</a>
+
+<section class="card">
+  <div class="card-body">
+    <h1 class="page-title">Терминал Check-in</h1>
+    <p class="help-text help-text-top">Введите или отсканируйте код с QR-билета участника.</p>
+
+    <form method="post" class="checkin-form">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="{{ form.ticket_code.id_for_label }}">{{ form.ticket_code.label }}</label>
+        {{ form.ticket_code }}
+      </div>
+      <button class="btn btn-primary" type="submit">Проверить билет</button>
+    </form>
+
+    {% if outcome == 'OK' %}
+      <div class="alert alert-success alert-result">
+        <strong>Вход разрешён!</strong><br>
+        Участник: {{ reg.full_name }} ({{ reg.email }})<br>
+        Мероприятие: {{ event.title }}<br>
+        Код: {{ reg.ticket_code }}<br>
+        Время входа: {{ reg.checked_in_at|date:"d.m.Y H:i:s" }}
+      </div>
+    {% elif outcome == 'ALREADY_USED' %}
+      <div class="alert alert-warning alert-result">
+        <strong>Повторный проход запрещён!</strong><br>
+        Билет {{ reg.ticket_code }} ({{ reg.full_name }}) уже был использован в {{ reg.checked_in_at|date:"d.m.Y H:i:s" }}.
+      </div>
+    {% elif outcome == 'CANCELLED' %}
+      <div class="alert alert-error alert-result">
+        <strong>Билет отменён!</strong><br>
+        Билет {{ reg.ticket_code }} недействителен.
+      </div>
+    {% elif outcome == 'NOT_FOUND' %}
+      <div class="alert alert-error alert-result">
+        <strong>Билет не найден</strong> или принадлежит другому организатору.
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

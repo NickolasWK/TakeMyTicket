@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Билет {{ reg.ticket_code }} — TakeMyTicket{% endblock %}
+{% block container_class %}container-narrow{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'event_detail' event.slug %}">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10 3.5L5.5 8L10 12.5"/>
+  </svg>
+  <span>К мероприятию «{{ event.title }}»</span>
+</a>
+
+<section class="card card-body-spaced">
+  <div class="card-body">
+    <div class="card-header-row">
+      <div>
+        <span class="help-text help-text-top">Электронный билет</span>
+        <h1 class="page-title">{{ event.title }}</h1>
+      </div>
+      {% if reg.status == 'ISSUED' %}
+        <span class="badge badge-success">Действителен</span>
+      {% elif reg.status == 'CHECKED_IN' %}
+        <span class="badge">Использован на входе</span>
+      {% else %}
+        <span class="badge badge-danger">Отменён</span>
+      {% endif %}
+    </div>
+
+    <div class="ticket-grid">
+      <div>
+        <div class="meta-list meta-list--lg">
+          <span><strong>Участник:</strong> {{ reg.full_name }}</span>
+          <span><strong>Email:</strong> {{ reg.email }}</span>
+          {% if reg.comment %}
+            <span><strong>Комментарий:</strong> {{ reg.comment }}</span>
+          {% endif %}
+          <span><strong>Дата:</strong> {{ event.starts_at|date:"d.m.Y H:i" }}</span>
+          <span><strong>Площадка:</strong> {{ event.venue }}</span>
+          {% if reg.checked_in_at %}
+            <span><strong>Вход выполнен:</strong> {{ reg.checked_in_at|date:"d.m.Y H:i:s" }}</span>
+          {% endif %}
+        </div>
+
+        <div class="actions-row code-row">
+          <span class="code-pill">{{ reg.ticket_code }}</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy-text="{{ reg.ticket_code }}">Копировать код</button>
+        </div>
+        <p class="help-text">Сохраните ссылку на эту страницу, чтобы в любой момент открыть билет.</p>
+      </div>
+
+      <div class="qr-panel">
+        {% if reg.status == 'CANCELLED' %}
+          <p class="text-danger">Билет отменён и недействителен.</p>
+        {% elif qr_url %}
+          <img src="{{ qr_url }}" alt="QR-код билета {{ reg.ticket_code }}">
+          <div class="qr-actions">
+            <a class="btn btn-primary btn-sm" href="{{ qr_url }}" download="{{ reg.ticket_code }}.png" target="_blank" rel="noopener">Скачать QR PNG</a>
+          </div>
+          {% if qr_is_inline %}
+            <p class="help-text">Покажите этот QR-код на входе.</p>
+          {% else %}
+            <p class="help-text">Ссылка на изображение действует 15 минут. Если QR-код не загрузился, обновите страницу.</p>
+          {% endif %}
+        {% else %}
+          <p class="help-text">QR-изображение временно недоступно. На входе можно назвать код {{ reg.ticket_code }}.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if reg.status == 'ISSUED' %}
+  <section class="card">
+    <div class="card-body cancel-card-body">
+      <div>
+        <h2 class="section-title">Отменить участие</h2>
+        <p class="help-text help-text-top">Если ваши планы изменились, отмените билет. Место вернётся в общую квоту события.</p>
+      </div>
+      <form method="post" action="{% url 'ticket_cancel' reg.public_token %}">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit" data-confirm="Отменить билет {{ reg.ticket_code }}? Действие необратимо.">Отменить билет</button>
+      </form>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

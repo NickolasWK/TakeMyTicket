@@ -1,0 +1,77 @@
+#cloud-config
+disable_root: true
+ssh_pwauth: false
+allow_public_ssh_keys: false
+
+users:
+  - name: vmadmin
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: 'ALL=(ALL) NOPASSWD:ALL'
+    ssh_authorized_keys:
+      - ${jsonencode(ssh_public_key)}
+
+package_update: true
+packages:
+  - nginx
+  - python3
+  - python3-venv
+  - python3-pip
+  - curl
+  - jq
+  - rsync
+
+write_files:
+  - path: /etc/nginx/sites-available/takemyticket
+    permissions: '0644'
+    defer: true
+    content: |
+      server {
+          listen 80 default_server;
+          server_name _;
+          client_max_body_size 6m;
+
+          location = /health {
+              access_log off;
+              default_type application/json;
+              return 200 '{"status":"ok"}';
+          }
+
+          location / {
+              proxy_pass http://127.0.0.1:8000;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_read_timeout 30s;
+          }
+      }
+
+  - path: /etc/systemd/system/takemyticket.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=TakeMyTicket Django SSR (Gunicorn)
+      After=network.target
+
+      [Service]
+      User=www-data
+      Group=www-data
+      WorkingDirectory=/opt/takemyticket/app
+      EnvironmentFile=/etc/takemyticket/app.env
+      ExecStart=/opt/takemyticket/venv/bin/gunicorn config.wsgi:application \
+        --bind 127.0.0.1:8000 --workers 3 --timeout 30 --access-logfile -
+      Restart=always
+      RestartSec=3
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - [rm, -f, /etc/nginx/sites-enabled/default]
+  - [ln, -sf, /etc/nginx/sites-available/takemyticket, /etc/nginx/sites-enabled/takemyticket]
+  - [nginx, -t]
+  - [systemctl, enable, --now, nginx]
+  - [mkdir, -p, /opt/takemyticket, /etc/takemyticket]
+  - [chown, -R, "vmadmin:vmadmin", /opt/takemyticket]
+  - [systemctl, daemon-reload]

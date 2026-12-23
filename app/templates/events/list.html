@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Афиша мероприятий — TakeMyTicket{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Электронные билеты на открытые события ИРИТ-РтФ</h1>
+  <p>Лекции, митапы, хакатоны и воркшопы от вуза и партнёров. Регистрация в пару кликов и быстрый Check-in на входе с помощью QR.</p>
+</section>
+
+<form method="get" class="filter-bar">
+  <input type="search" name="q" value="{{ query }}" placeholder="Поиск по названию или месту">
+  <select name="category" aria-label="Категория">
+    <option value="">Все категории</option>
+    {% for value, label in categories %}
+      <option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <label class="checkbox-label">
+    <input type="checkbox" name="only_available" value="1" {% if only_available %}checked{% endif %}>
+    <span>Только со свободными местами</span>
+  </label>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">Найти</button>
+    {% if query or category or only_available %}
+      <a class="btn btn-secondary" href="{% url 'event_list' %}">Сбросить</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if events %}
+  <div class="events-grid{% if events|length == 1 %} events-grid--single{% elif events|length == 2 %} events-grid--two{% endif %}">
+    {% for event in events %}
+      <article class="card">
+        {% if event.cover_url %}
+          <img class="event-cover" src="{{ event.cover_url }}" alt="{{ event.title }}">
+        {% else %}
+          <div class="event-cover-placeholder" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="10" width="36" height="30" rx="5"/>
+              <path d="M16 6v8M32 6v8M6 19h36"/>
+              <rect x="14" y="25" width="7" height="7" rx="1.5"/>
+              <path d="M27 28h7M27 33h5"/>
+            </svg>
+          </div>
+        {% endif %}
+        <div class="card-body">
+          <div class="card-header-row">
+            <span class="badge">{{ event.category_label }}</span>
+            {% if event.seats_left > 0 %}
+              <span class="badge badge-success">Осталось мест: {{ event.seats_left }}</span>
+            {% else %}
+              <span class="badge badge-danger">Мест нет</span>
+            {% endif %}
+          </div>
+          <h2 class="card-title">
+            <a href="{% url 'event_detail' event.slug %}">{{ event.title }}</a>
+          </h2>
+          <div class="meta-list">
+            <span>Когда: {{ event.starts_at|date:"d.m.Y H:i" }}</span>
+            <span>Где: {{ event.venue }}</span>
+          </div>
+          <div class="card-footer">
+            <span class="card-footer-meta">{{ event.registered_count }} / {{ event.capacity }} участников</span>
+            <a class="btn btn-primary btn-sm" href="{% url 'event_detail' event.slug %}">Подробнее</a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <div class="card-body card-empty">
+      <h2>Подходящих мероприятий пока нет</h2>
+      <p>Попробуйте изменить фильтры или создайте событие в кабинете организатора.</p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

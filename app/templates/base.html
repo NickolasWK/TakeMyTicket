@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TakeMyTicket — Билеты на локальные события{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="{% url 'event_list' %}">
+        <img src="{% static 'img/logo.svg' %}?v=2" alt="TakeMyTicket">
+        <span>TakeMyTicket</span>
+      </a>
+      <nav class="nav-links" aria-label="Основная навигация">
+        {% with current_url=request.resolver_match.url_name %}
+          <a class="nav-link{% if current_url == 'event_list' or current_url == 'event_detail' %} active{% endif %}" href="{% url 'event_list' %}">Афиша</a>
+          {% if organizer_id %}
+            <a class="nav-link{% if current_url == 'organizer_dashboard' or current_url == 'organizer_event_create' or current_url == 'organizer_event_edit' or current_url == 'organizer_registrations' %} active{% endif %}" href="{% url 'organizer_dashboard' %}">Кабинет</a>
+            <a class="nav-link{% if current_url == 'organizer_checkin' %} active{% endif %}" href="{% url 'organizer_checkin' %}">Check-in</a>
+            <form method="post" action="{% url 'organizer_logout' %}" class="inline-form">
+              {% csrf_token %}
+              <button class="btn btn-secondary btn-sm" type="submit" title="Выйти ({{ organizer_name }})">Выйти</button>
+            </form>
+          {% else %}
+            <a class="btn btn-secondary btn-sm" href="{% url 'organizer_login' %}">Организаторам</a>
+          {% endif %}
+        {% endwith %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container {% block container_class %}{% endblock %}">
+    {% if messages %}
+      <div class="alerts">
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>TakeMyTicket. Сервис электронных билетов на открытые события ИРИТ-РтФ.</span>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

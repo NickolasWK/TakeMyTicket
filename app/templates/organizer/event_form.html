@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Редактирование: {{ event.title }}{% else %}Новое мероприятие{% endif %} — TakeMyTicket{% endblock %}
+{% block container_class %}container-narrow{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'organizer_dashboard' %}">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10 3.5L5.5 8L10 12.5"/>
+  </svg>
+  <span>Назад в кабинет</span>
+</a>
+
+<section class="card">
+  <div class="card-body">
+    <h1 class="page-title">{% if is_edit %}Редактирование мероприятия{% else %}Создание мероприятия{% endif %}</h1>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+            <div class="help-text">{{ field.help_text }}</div>
+          {% endif %}
+          {% for error in field.errors %}
+            <div class="error-text">{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      {% if is_edit and event.cover_url %}
+        <div class="form-group">
+          <span class="help-text">Текущая обложка:</span>
+          <img class="cover-preview" src="{{ event.cover_url }}" alt="{{ event.title }}">
+        </div>
+      {% endif %}
+
+      <div class="actions-row form-actions">
+        <button class="btn btn-primary" type="submit">{% if is_edit %}Сохранить{% else %}Создать мероприятие{% endif %}</button>
+        <a class="btn btn-secondary" href="{% url 'organizer_dashboard' %}">Отмена</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
