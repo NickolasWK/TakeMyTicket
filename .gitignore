@@ -44,3 +44,4 @@ crash.log
 .idea/
 .DS_Store
 Thumbs.db
+scripts/.deploy_targets.json
