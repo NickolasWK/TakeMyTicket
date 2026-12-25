@@ -158,7 +158,7 @@ output "app_private_ips" {
 output "app_public_ips" {
   value = [
     for inst in yandex_compute_instance.app : inst.network_interface[0].nat_ip_address
-    if coalesce(inst.network_interface[0].nat_ip_address, "") != ""
+    if try(inst.network_interface[0].nat_ip_address, "") != ""
   ]
 }
 

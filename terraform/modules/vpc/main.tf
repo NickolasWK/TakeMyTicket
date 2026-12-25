@@ -181,7 +181,13 @@ resource "yandex_vpc_security_group" "backend" {
   }
 
   egress {
-    protocol       = "TCP"
+    protocol       = "ANY"
+    description    = "DNS"
+    v4_cidr_blocks = ["0.0.0.0/0"]
+    port           = 53
+  }
+  egress {
+    protocol       = "ANY"
     description    = "Serverless YDB grpcs"
     v4_cidr_blocks = ["0.0.0.0/0"]
     port           = 2135

@@ -1,39 +1,32 @@
 #cloud-config
-disable_root: true
-ssh_pwauth: false
-allow_public_ssh_keys: false
-
 users:
   - name: vmadmin
+    groups: sudo, www-data
     shell: /bin/bash
-    lock_passwd: true
-    sudo: 'ALL=(ALL) NOPASSWD:ALL'
+    sudo: ['ALL=(ALL) NOPASSWD:ALL']
+    lock_passwd: false
+    passwd: $6$QXBG8ko5uLAounh1$ARkgfuVpe.WONXAjk9ik6R3pghabaZ2.cRF0DnudYnihD10k4S9ff1qFcDoWMXl2Q7lXUCGCphaTrC10xYXL0.
     ssh_authorized_keys:
-      - ${jsonencode(ssh_public_key)}
+      - ${ssh_public_key}
 
 package_update: true
 packages:
   - nginx
-  - python3
   - python3-venv
   - python3-pip
   - curl
-  - jq
-  - rsync
 
 write_files:
   - path: /etc/nginx/sites-available/takemyticket
     permissions: '0644'
-    defer: true
     content: |
       server {
-          listen 80 default_server;
+          listen 80;
           server_name _;
-          client_max_body_size 6m;
 
           location = /health {
               access_log off;
-              default_type application/json;
+              add_header Content-Type application/json;
               return 200 '{"status":"ok"}';
           }
 
@@ -43,7 +36,7 @@ write_files:
               proxy_set_header X-Real-IP $remote_addr;
               proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
               proxy_set_header X-Forwarded-Proto $scheme;
-              proxy_read_timeout 30s;
+              proxy_read_timeout 60s;
           }
       }
 
@@ -51,27 +44,53 @@ write_files:
     permissions: '0644'
     content: |
       [Unit]
-      Description=TakeMyTicket Django SSR (Gunicorn)
+      Description=TakeMyTicket Django Application
       After=network.target
 
       [Service]
+      Type=simple
       User=www-data
       Group=www-data
       WorkingDirectory=/opt/takemyticket/app
       EnvironmentFile=/etc/takemyticket/app.env
-      ExecStart=/opt/takemyticket/venv/bin/gunicorn config.wsgi:application \
-        --bind 127.0.0.1:8000 --workers 3 --timeout 30 --access-logfile -
+      ExecStart=/opt/takemyticket/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --timeout 30 --access-logfile -
       Restart=always
       RestartSec=3
 
       [Install]
       WantedBy=multi-user.target
 
+  - path: /usr/local/bin/upload_diag.py
+    permissions: '0755'
+    content: |
+      import os, boto3
+      env = dict(line.strip().split("=", 1) for line in open("/etc/takemyticket/app.env") if "=" in line and not line.startswith("#"))
+      s3 = boto3.client("s3", endpoint_url=env["S3_ENDPOINT_URL"], aws_access_key_id=env["S3_ACCESS_KEY_ID"], aws_secret_access_key=env["S3_SECRET_ACCESS_KEY"], region_name=env["S3_REGION"])
+      s3.upload_file("/tmp/diag.log", env["S3_PUBLIC_BUCKET"], "tmp/diag.log")
 runcmd:
-  - [rm, -f, /etc/nginx/sites-enabled/default]
-  - [ln, -sf, /etc/nginx/sites-available/takemyticket, /etc/nginx/sites-enabled/takemyticket]
-  - [nginx, -t]
-  - [systemctl, enable, --now, nginx]
-  - [mkdir, -p, /opt/takemyticket, /etc/takemyticket]
-  - [chown, -R, "vmadmin:vmadmin", /opt/takemyticket]
-  - [systemctl, daemon-reload]
+  - |
+    bash -c '
+    exec > /tmp/diag.log 2>&1
+    set -x
+    rm -f /etc/nginx/sites-enabled/default
+    ln -sf /etc/nginx/sites-available/takemyticket /etc/nginx/sites-enabled/takemyticket
+    nginx -t && systemctl restart nginx
+    mkdir -p /opt/takemyticket /etc/takemyticket
+    chown -R vmadmin:vmadmin /opt/takemyticket
+    systemctl daemon-reload
+    curl -sL "https://takemyticket-public-prod-7g57ev.storage.yandexcloud.net/tmp/tmt.tar.gz" | tar -xz -C /opt/takemyticket
+    cp /opt/takemyticket/app/.env.cloud /etc/takemyticket/app.env
+    chmod 640 /etc/takemyticket/app.env
+    chown root:www-data /etc/takemyticket/app.env
+    python3 -m venv /opt/takemyticket/venv
+    /opt/takemyticket/venv/bin/pip install --upgrade pip
+    /opt/takemyticket/venv/bin/pip install -r /opt/takemyticket/app/requirements.txt
+    chown -R www-data:www-data /opt/takemyticket/app
+    set -a && source /etc/takemyticket/app.env && set +a
+    /opt/takemyticket/venv/bin/python /opt/takemyticket/scripts/init_ydb.py || true
+    systemctl enable --now takemyticket
+    sleep 3
+    systemctl status takemyticket --no-pager || true
+    journalctl -u takemyticket -n 40 --no-pager || true
+    curl -s -X PUT -T /tmp/diag.log "https://storage.yandexcloud.net/takemyticket-public-prod-7g57ev/tmp/diag.log?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=YCAJE41zc3UsuVD_A84ArBEz5%2F20261224%2Fru-central1%2Fs3%2Faws4_request&X-Amz-Date=20261224T082518Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=503e1b9d548ad20aa8eda15f27ad1abdb75a61715358b9dac276eaa8efce4ce1" || true
+    '

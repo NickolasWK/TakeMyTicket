@@ -35,7 +35,7 @@ def main() -> int:
     pub_bucket = val("public_bucket_name")
     pub_bucket_url = val("public_bucket_base_url")
     priv_bucket = val("private_bucket_name")
-    ydb_endpoint = val("ydb_api_endpoint")
+    ydb_endpoint = val("ydb_api_endpoint"); ydb_endpoint = ydb_endpoint if ydb_endpoint.startswith("grpc") else f"grpcs://{ydb_endpoint}"; ydb_endpoint = ydb_endpoint if ydb_endpoint.startswith("grpc") else f"grpcs://{ydb_endpoint}"
     ydb_db = val("ydb_database_path")
     qr_fn_url = val("qr_function_url")
     s3_access = val("backend_s3_access_key")

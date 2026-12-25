@@ -9,7 +9,7 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-_DRIVER_LOCK = threading.Lock()
+_DRIVER_LOCK = threading.RLock()
 _DRIVER: Optional[ydb.Driver] = None
 _POOL: Optional[ydb.QuerySessionPool] = None
 
@@ -98,7 +98,7 @@ def get_ydb_pool() -> ydb.QuerySessionPool:
     with _DRIVER_LOCK:
         if _POOL is None:
             driver = get_ydb_driver()
-            _POOL = ydb.QuerySessionPool(driver)
+            _POOL = ydb.QuerySessionPool(driver, size=3)
         return _POOL
 
 

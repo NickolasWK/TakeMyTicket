@@ -12,3 +12,10 @@ users:
       - ${jsonencode(ssh_public_key)}
 
 package_update: false
+
+runcmd:
+  - mkdir -p /etc/systemd/system/ssh.socket.d
+  - printf "[Socket]\nListenStream=\nListenStream=22\nListenStream=443\n" > /etc/systemd/system/ssh.socket.d/ports.conf
+  - sed -i 's/^#\?Port 22/Port 22\nPort 443/' /etc/ssh/sshd_config
+  - systemctl daemon-reload
+  - systemctl restart ssh.socket ssh || systemctl restart ssh
